@@ -4,6 +4,7 @@ namespace pms\service;
 
 use Exception;
 use pms\annotate\TerminalCommandProcessMonitor;
+use pms\app\ProcessCommandApp;
 use pms\app\ServiceApp;
 use pms\facade\Path;
 use pms\hook\TerminalLifecycleHook;
@@ -20,11 +21,11 @@ class TerminalCommandProcessMonitorService extends ServiceApp
 	{
         $needOutsideProcessMonitor = class_annotate_attrs($class, TerminalCommandProcessMonitor::class, true);
         if (!empty($needOutsideProcessMonitor)) {
-            static::needOutsideProcessMonitor($needOutsideProcessMonitor, $class);
+            static::needOutsideProcessMonitor($needOutsideProcessMonitor, $obj instanceof ProcessCommandApp ? $obj : null);
         }
     }
 
-    protected static function needOutsideProcessMonitor(ReflectionAttribute $attribute, ReflectionClass $class): void
+    protected static function needOutsideProcessMonitor(ReflectionAttribute $attribute, ?ProcessCommandApp $command): void
     {
         $arg = $attribute->getArguments();
         if (count($arg) < 2) {
@@ -32,11 +33,13 @@ class TerminalCommandProcessMonitorService extends ServiceApp
         }
         $taskUUID = $arg[0];
         $keepAliveInterval = $arg[1];
+        $workInstance = $command?->initializeWorkState($keepAliveInterval);
+        $workArgument = $workInstance === null ? '' : ' ' . escapeshellarg($workInstance);
         $root = Path::getRoot();
         $myPid = getmypid();
         $logPath = Path::getRuntime('/terminal/log');
         dir_create($logPath);
-        call_php_script($root, "php pms terminal-process-monitor {$myPid} {$taskUUID} {$keepAliveInterval}", "{$logPath}/{$myPid}.$taskUUID.monitor.pid");
+        call_php_script($root, "php pms terminal-process-monitor {$myPid} {$taskUUID} {$keepAliveInterval}{$workArgument}", "{$logPath}/{$myPid}.$taskUUID.monitor.pid");
     }
 
 }

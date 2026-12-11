@@ -22,7 +22,11 @@ class TerminalCommandProcessMonitorCommand extends TerminalCommandProcessRedisAp
             'type' => COMMAND_ARGUMENT_TYPE,
             'des' => '保持活动间隔',
             'default' => 20
-        ]
+        ],
+        'work_instance' => [
+            'type' => COMMAND_ARGUMENT_TYPE,
+            'des' => '工作状态实例标识',
+        ],
     ];
 
 
@@ -34,6 +38,10 @@ class TerminalCommandProcessMonitorCommand extends TerminalCommandProcessRedisAp
         $this->taskUUID = $u;
         $this->keepAliveInterval = $expired;
         $this->processStart($p);
+        $workInstance = $this->input->getArgument('work_instance');
+        if ($workInstance !== null) {
+            $this->terminalProcess->work_instance = $workInstance;
+        }
 
         $this->output::writeArray([
             "监听开始" => date("Y-m-d H:i:s", time()),
