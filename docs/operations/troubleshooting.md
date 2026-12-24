@@ -9,7 +9,7 @@
 3. 项目 service 配置是否包含 `TerminalCommandProcessMonitorService`
 4. 业务 command 类是否带 `TerminalCommandProcessMonitor(taskUUID, keepAliveInterval)`
 5. Redis 配置和 `RDb` 是否可用
-6. monitor 进程 pid 文件和日志是否生成在 runtime `/terminal/log`
+6. 确认 terminal-process-monitor 进程存活且 Redis 心跳正在续期
 
 ## Key 很快消失
 

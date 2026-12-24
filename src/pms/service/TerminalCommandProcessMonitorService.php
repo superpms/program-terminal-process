@@ -37,9 +37,7 @@ class TerminalCommandProcessMonitorService extends ServiceApp
         $workArgument = $workInstance === null ? '' : ' ' . escapeshellarg($workInstance);
         $root = Path::getRoot();
         $myPid = getmypid();
-        $logPath = Path::getRuntime('/terminal/log');
-        dir_create($logPath);
-        call_php_script($root, "php pms terminal-process-monitor {$myPid} {$taskUUID} {$keepAliveInterval}{$workArgument}", "{$logPath}/{$myPid}.$taskUUID.monitor.pid");
+        call_php_script($root, "php pms terminal-process-monitor {$myPid} {$taskUUID} {$keepAliveInterval}{$workArgument}");
     }
 
 }

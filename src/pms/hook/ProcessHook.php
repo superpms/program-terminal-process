@@ -4,6 +4,8 @@ namespace pms\hook;
 
 use pms\app\ProcessCommandApp;
 use pms\contract\HookAppInterface;
+use pms\contract\ProcessObserverInterface;
+use pms\program\terminalProcess\TerminalProcessRedisModule;
 use ReflectionClass;
 
 /**
@@ -12,6 +14,19 @@ use ReflectionClass;
 class ProcessHook implements HookAppInterface
 {
     protected static array $container = [];
+
+    /** 宿主在命令注册阶段绑定进程生命周期观察器。 */
+    public static ?ProcessObserverInterface $observer = null;
+
+    /** 保留独立使用框架时的错误报告，宿主接管后统一交给观察器。 */
+    public static function reportError(string $stage, string $message, ?TerminalProcessRedisModule $target = null): void
+    {
+        if (self::$observer !== null) {
+            self::$observer->error($stage, $message, $target);
+        } else {
+            error_log($message);
+        }
+    }
 
     /**
      * 通过命令类默认属性注册进程，同时挂载终端命令。

@@ -3,6 +3,7 @@
 namespace pms\program\terminalProcess;
 
 use pms\facade\RDb;
+use pms\hook\ProcessHook;
 use Throwable;
 
 /** 由命令实例上报工作状态及开始时间。 */
@@ -14,9 +15,9 @@ final class ProcessWorkState
 
     private ?int $startedAt = null;
 
-    public function __construct(private readonly int $keepAliveInterval)
+    public function __construct(private readonly int $keepAliveInterval, ?string $instanceId = null)
     {
-        $this->instanceId = bin2hex(random_bytes(16));
+        $this->instanceId = $instanceId ?? bin2hex(random_bytes(16));
     }
 
     /** 开始一项独立工作，登记实际开始时间。 */
@@ -57,12 +58,12 @@ final class ProcessWorkState
     }
 
     /** 给已有状态续期，长任务无需在执行中重复上报。 */
-    public static function renew(string $instanceId, int $keepAliveInterval): void
+    public static function renew(string $instanceId, int $keepAliveInterval, ?TerminalProcessRedisModule $target = null): void
     {
         try {
             RDb::expire(self::KEY_PREFIX . $instanceId, $keepAliveInterval * 2);
         } catch (Throwable $error) {
-            error_log('进程工作状态续期失败：' . $error::class);
+            ProcessHook::reportError('renew', '进程工作状态续期失败 ' . $error->getMessage(), $target);
         }
     }
 
@@ -75,10 +76,10 @@ final class ProcessWorkState
                 'started_at' => $this->startedAt,
             ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             if (!RDb::setex(self::KEY_PREFIX . $this->instanceId, $this->keepAliveInterval * 2, $state)) {
-                error_log('进程工作状态写入失败：' . $status);
+                ProcessHook::reportError('publish', '进程工作状态写入失败 ' . $status);
             }
         } catch (Throwable $error) {
-            error_log('进程工作状态写入失败：' . $error::class);
+            ProcessHook::reportError('publish', '进程工作状态写入失败 ' . $error->getMessage());
         }
     }
 }

@@ -26,7 +26,7 @@ class TerminalProcessRedisModule extends TerminalProcessModule
     {
         $active = parent::active();
         if ($active && isset($this->work_instance)) {
-            ProcessWorkState::renew($this->work_instance, $this->keep_alive_interval);
+            ProcessWorkState::renew($this->work_instance, $this->keep_alive_interval, $this);
         }
         return $active;
     }

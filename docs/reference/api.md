@@ -24,6 +24,8 @@
 
 命中注解后会调用受保护方法 `needOutsideProcessMonitor()`，并通过 `call_php_script()` 拉起监控命令。
 
+宿主为 ProcessHook::$observer 注册 ProcessObserverInterface，started 在工作进程内返回实例编号，exited 在监控进程内接收相同编号和被监控的 PID。
+
 ## TerminalCommandProcessMonitorCommand
 
 命名空间: `pms\program\terminalProcess\command`
@@ -41,6 +43,7 @@ terminal-process-monitor
 | `p` | argument | 是 | 无 | 被监控 pid |
 | `u` | argument | 否 | 无 | 服务标识 |
 | `expired` | argument | 否 | `20` | 保持活动间隔 |
+| work_instance | argument | 否 | 无 | 工作状态实例编号 |
 
 `entry()` 会设置 `$taskUUID`、`$keepAliveInterval`，调用 `processStart($p)`，之后循环心跳。
 

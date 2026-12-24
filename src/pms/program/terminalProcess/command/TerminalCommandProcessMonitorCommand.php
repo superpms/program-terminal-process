@@ -2,8 +2,8 @@
 
 namespace pms\program\terminalProcess\command;
 
-
 use pms\app\TerminalCommandProcessRedisApp;
+use pms\hook\ProcessHook;
 
 class TerminalCommandProcessMonitorCommand extends TerminalCommandProcessRedisApp
 {
@@ -29,7 +29,7 @@ class TerminalCommandProcessMonitorCommand extends TerminalCommandProcessRedisAp
         ],
     ];
 
-
+    /** 续期存活实例，目标进程消失后向宿主报告退出。 */
     public function entry(): void
     {
         $p = (int)$this->input->getArgument('p');
@@ -43,27 +43,18 @@ class TerminalCommandProcessMonitorCommand extends TerminalCommandProcessRedisAp
             $this->terminalProcess->work_instance = $workInstance;
         }
 
-        $this->output::writeArray([
-            "监听开始" => date("Y-m-d H:i:s", time()),
-            "PID" => $p,
-            "任务标识" => $u,
-            "保持活动间隔" => $expired
-        ]);
-        while (true) {
-            if (has_process($p)) {
+        while (has_process($p)) {
+            try {
                 $this->heartbeat(6);
-            } else {
-                $this->output::writeLn("-----");
-                $this->output::writeArray([
-                    "监听结束" => date("Y-m-d H:i:s", time()),
-                    "任务标识" => $u,
-                    "监听进程死亡与" => $expired . "秒内"
-                ]);
-                die;
+            } catch (\Throwable $error) {
+                ProcessHook::reportError('heartbeat', $error->getMessage(), $this->terminalProcess);
+                throw $error;
             }
             sleep(5);
         }
-
+        $definition = ProcessHook::get($u);
+        if ($definition !== null && $workInstance !== null) {
+            ProcessHook::$observer?->exited($definition['name'], $workInstance, $p);
+        }
     }
-
 }

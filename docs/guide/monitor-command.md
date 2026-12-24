@@ -32,34 +32,18 @@ class DailySettlementCommand extends TerminalCommandApp
 
 ## 启动后发生什么
 
-业务命令进入 terminal sandbox 后:
-
-1. service 读取 command 类上的 `TerminalCommandProcessMonitor`
-2. 取得当前业务命令 pid
-3. 创建 runtime 日志目录 `/terminal/log`
-4. 调用 `call_php_script()` 启动监控命令
-
-启动命令格式:
-
-```bash
-php pms terminal-process-monitor <pid> <taskUUID> <keepAliveInterval>
-```
-
-监控进程 pid 文件路径格式:
-
-```text
-<runtime>/terminal/log/<pid>.<taskUUID>.monitor.pid
-```
+业务命令进入终端沙箱后，服务从命令注解读取任务标识和心跳间隔。启用工作状态上报的命令通过 `ProcessHook::$observer` 取得宿主分配的实例编号。监控命令沿用该编号，按 Redis 心跳更新状态。监控命令的输出交给系统空设备。
 
 ## 监控命令行为
 
-`terminal-process-monitor` 接收三个位置参数:
+`terminal-process-monitor` 接收四个位置参数:
 
 | 参数名 | 说明 |
 | --- | --- |
 | `p` | 被监控 pid |
 | `u` | 服务标识 |
 | `expired` | 保持活动间隔，默认 `20` |
+| `work_instance` | 可选，工作状态实例编号 |
 
 命令会:
 
@@ -67,7 +51,7 @@ php pms terminal-process-monitor <pid> <taskUUID> <keepAliveInterval>
 2. 调用 `start()` 初始化进程地址和开始时间
 3. 循环检查 `has_process($pid)`
 4. 目标 pid 存活时调用 `heartbeat(6)`
-5. 目标 pid 消失时输出结束信息并退出
+5. 目标 pid 消失时由监控进程调用宿主观察器的 exited 方法并退出
 
 循环间隔固定为 `sleep(5)`。
 

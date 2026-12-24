@@ -2,6 +2,7 @@
 
 namespace pms\app;
 
+use pms\hook\ProcessHook;
 use pms\program\terminalProcess\ProcessWorkState;
 
 /**
@@ -32,7 +33,10 @@ abstract class ProcessCommandApp extends TerminalCommandApp
         if (!$this->reportsWorkState) {
             return null;
         }
-        $this->workState ??= new ProcessWorkState($keepAliveInterval);
+        $this->workState ??= new ProcessWorkState(
+            $keepAliveInterval,
+            ProcessHook::$observer?->started($this->name, getmypid())
+        );
         return $this->workState->instanceId;
     }
 }
